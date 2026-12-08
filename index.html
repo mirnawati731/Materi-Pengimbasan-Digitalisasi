@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MPI — Implementasi Digitalisasi Pembelajaran | UPTD SMPN Satu Atap 3 Kalianda</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & PALET WARNA SEKOLAH HIJAU DIGITAL (HIJAU, PUTIH, BIRU MUDA, EMAS)
+       ===================================================================== */
+    :root {
+      --green-dark: #064e3b;
+      --green-main: #047857;
+      --green-mid: #10b981;
+      --green-soft: #d1fae5;
+      --blue-main: #0284c7;
+      --blue-light: #e0f2fe;
+      --blue-mid: #38bdf8;
+      --gold-main: #b45309;
+      --gold-bright: #f59e0b;
+      --gold-soft: #fef3c7;
+      --white: #ffffff;
+      --bg-app: #f0fdf4;
+      --text-dark: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --shadow: 0 12px 32px rgba(6, 78, 59, 0.14);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 45%, #0284c7 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    /* Container Utama Landscape 16:9 Responsif untuk Layar PID */
+    .mpi-shell {
+      width: 100%;
+      max-width: 1560px;
+      min-height: 90vh;
+      background: var(--bg-app);
+      border-radius: 26px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+      border: 4px solid rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* =====================================================================
+       TOP CONTROL BAR (KHUSUS LAYAR PID: AUDIO, VOLUME, FULLSCREEN, HOME)
+       ===================================================================== */
+    .topbar {
+      background: linear-gradient(90deg, var(--green-dark) 0%, var(--green-main) 52%, var(--blue-main) 100%);
+      color: var(--white);
+      padding: 12px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 4px solid var(--gold-bright);
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--gold-bright), #fde047);
+      color: var(--green-dark);
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      border: 2px solid var(--white);
+    }
+
+    .brand-title h1 {
+      font-size: 19px;
+      letter-spacing: 0.4px;
+      font-weight: 900;
+    }
+
+    .brand-title p {
+      font-size: 14px;
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    .pid-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pid-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      color: var(--white);
+      padding: 11px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .pid-btn:hover, .pid-btn.speaking {
+      background: var(--gold-bright);
+      color: var(--green-dark);
+      border-color: var(--white);
+      transform: translateY(-2px);
+    }
+
+    .vol-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .vol-box input[type="range"] {
+      width: 85px;
+      accent-color: var(--gold-bright);
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       NAVIGATION BAR 11 MENU UTAMA (BESAR & RAMAH SENTUHAN)
+       ===================================================================== */
+    .navbar {
+      background: var(--white);
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      border-bottom: 2px solid #e2e8f0;
+      scrollbar-width: thin;
+    }
+
+    .nav-item {
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: #f1f5f9;
+      color: var(--text-dark);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-item:hover {
+      background: var(--blue-light);
+      color: var(--blue-main);
+      border-color: var(--blue-mid);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, var(--green-main), var(--blue-main));
+      color: var(--white);
+      border-color: var(--gold-bright);
+      box-shadow: 0 4px 12px rgba(4, 120, 87, 0.28);
+    }
+
+    /* =====================================================================
+       MAIN STAGE & NUANSA SEKOLAH HIJAU DIGITAL
+       ===================================================================== */
+    .stage {
+      flex: 1;
+      padding: 24px 28px;
+      overflow-y: auto;
+      position: relative;
+      background-image:
+        radial-gradient(circle at 92% 10%, rgba(56, 189, 248, 0.16) 0%, transparent 32%),
+        radial-gradient(circle at 8% 90%, rgba(16, 185, 129, 0.16) 0%, transparent 36%),
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.05) 0%, transparent 60%);
+    }
+
+    .section {
+      display: none;
+      animation: fadeSlide 0.35s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .sec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 12px;
+      border-bottom: 3px solid var(--green-soft);
+    }
+
+    .sec-header h2 {
+      font-size: 28px;
+      color: var(--green-dark);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sec-badge {
+      background: var(--gold-soft);
+      color: var(--gold-main);
+      border: 2px solid var(--gold-bright);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       1. BERANDA (HERO SECTION)
+       ===================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 28px;
+      align-items: center;
+      min-height: 62vh;
+    }
+
+    .hero-card {
+      background: var(--white);
+      padding: 34px;
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      border-left: 10px solid var(--gold-bright);
+      position: relative;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: var(--blue-light);
+      color: var(--blue-main);
+      font-weight: 800;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      margin-bottom: 16px;
+      border: 2px solid var(--blue-mid);
+    }
+
+    .hero-card h1 {
+      font-size: 40px;
+      line-height: 1.18;
+      color: var(--green-dark);
+      font-weight: 900;
+      margin-bottom: 14px;
+    }
+
+    .hero-card p.subtitle {
+      font-size: 21px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 24px;
+      font-weight: 600;
+    }
+
+    .facilitator-pill {
+      background: linear-gradient(135deg, #ecfdf5, #e0f2fe);
+      border: 2px solid var(--green-mid);
+      padding: 18px 22px;
+      border-radius: 18px;
+      margin-bottom: 26px;
+    }
+
+    .facilitator-pill .role {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold-main);
+      font-weight: 900;
+    }
+
+    .facilitator-pill .name {
+      font-size: 25px;
+      font-weight: 900;
+      color: var(--green-dark);
+      margin: 4px 0;
+    }
+
+    .facilitator-pill .school {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--blue-main);
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, var(--green-main), var(--blue-main));
+      color: var(--white);
+      border: 3px solid var(--gold-bright);
+      padding: 18px 40px;
+      font-size: 22px;
+      font-weight: 900;
+      border-radius: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 24px rgba(4, 120, 87, 0.32);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-start:hover {
+      transform: scale(1.04);
+      box-shadow: 0 16px 32px rgba(2, 132, 199, 0.38);
+    }
+
+    .hero-visual {
+      background: linear-gradient(145deg, #064e3b, #0284c7);
+      border-radius: 26px;
+      padding: 22px;
+      color: var(--white);
+      box-shadow: var(--shadow);
+      border: 4px solid var(--gold-bright);
+      text-align: center;
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    /* =====================================================================
+       GRID & CARD COMPONENTS
+       ===================================================================== */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      border: 2px solid #e2e8f0;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--green-mid);
+    }
+
+    .card h3 {
+      font-size: 21px;
+      color: var(--green-dark);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card p, .card li {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--text-dark);
+    }
+
+    /* =====================================================================
+       3. MATERI INTI (SUBMATERI A - H)
+       ===================================================================== */
+    .materi-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 22px;
+    }
+
+    .materi-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .materi-btn {
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 2px solid #cbd5e1;
+      background: var(--white);
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-dark);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .materi-btn:hover {
+      border-color: var(--blue-main);
+      background: var(--blue-light);
+    }
+
+    .materi-btn.active {
+      background: linear-gradient(135deg, var(--green-main), var(--green-dark));
+      color: var(--white);
+      border-color: var(--gold-bright);
+      box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);
+    }
+
+    .materi-viewer {
+      background: var(--white);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      border: 2px solid var(--green-mid);
+    }
+
+    .materi-viewer h3 {
+      font-size: 26px;
+      color: var(--green-dark);
+      margin-bottom: 14px;
+      border-bottom: 3px solid var(--gold-soft);
+      padding-bottom: 10px;
+    }
+
+    .materi-viewer p {
+      font-size: 18px;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+
+    .example-box {
+      background: var(--blue-light);
+      border-left: 6px solid var(--blue-main);
+      padding: 16px 20px;
+      border-radius: 14px;
+      margin-top: 16px;
+      font-size: 17px;
+      line-height: 1.55;
+    }
+
+    .example-box strong {
+      color: var(--blue-main);
+      font-size: 18px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 17px;
+    }
+
+    .comp-table th {
+      background: var(--green-dark);
+      color: var(--white);
+      padding: 14px;
+      text-align: left;
+    }
+
+    .comp-table td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .comp-table tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    /* =====================================================================
+       4. GALERI PLATFORM DIGITAL
+       ===================================================================== */
+    .platform-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 22px;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+    }
+
+    .plat-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      margin-bottom: 12px;
+      background: var(--green-soft);
+      border: 2px solid var(--green-mid);
+    }
+
+    .plat-tag {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      color: var(--gold-main);
+      border: 1px solid var(--gold-bright);
+    }
+
+    /* =====================================================================
+       5. SIMULASI INTERAKTIF
+       ===================================================================== */
+    .sim-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .sim-btn {
+      padding: 16px 20px;
+      border-radius: 16px;
+      border: 2px solid var(--blue-main);
+      background: var(--white);
+      color: var(--blue-main);
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .sim-btn.active, .sim-btn:hover {
+      background: var(--blue-main);
+      color: var(--white);
+    }
+
+    .sim-screen {
+      background: var(--white);
+      border: 3px solid var(--green-main);
+      border-radius: 24px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .sim-step-box {
+      background: #f8fafc;
+      border: 2px dashed var(--green-mid);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+
+    /* =====================================================================
+       6. PRAKTIKUM DIGITAL
+       ===================================================================== */
+    .prak-card {
+      background: var(--white);
+      border-radius: 22px;
+      padding: 24px;
+      border-top: 8px solid var(--green-main);
+      box-shadow: var(--shadow);
+    }
+
+    .step-list {
+      list-style: none;
+      margin-top: 12px;
+    }
+
+    .step-list li {
+      padding: 12px 14px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 17px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      line-height: 1.5;
+    }
+
+    .step-num {
+      background: var(--gold-bright);
+      color: var(--green-dark);
+      font-weight: 900;
+      min-width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       7. GAME EDUKASI "GURU MELEK DIGITAL"
+       ===================================================================== */
+    .game-tabs {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .game-tab {
+      padding: 15px 20px;
+      border-radius: 16px;
+      border: 2px solid var(--gold-bright);
+      background: var(--white);
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .game-tab.active {
+      background: var(--gold-bright);
+      color: var(--green-dark);
+    }
+
+    .game-arena {
+      background: var(--white);
+      border-radius: 24px;
+      padding: 28px;
+      border: 3px solid var(--blue-main);
+      box-shadow: var(--shadow);
+    }
+
+    .opt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .opt-btn {
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--blue-main);
+      background: var(--blue-light);
+    }
+
+    .opt-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .opt-btn.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    /* Drag & Drop + Tap-to-Match untuk Layar PID */
+    .dnd-container {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+      margin-top: 16px;
+    }
+
+    .drag-item {
+      padding: 16px 20px;
+      background: linear-gradient(135deg, var(--green-main), var(--blue-main));
+      color: var(--white);
+      font-weight: 800;
+      font-size: 18px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .drop-zone {
+      padding: 16px 20px;
+      background: #f1f5f9;
+      border: 2px dashed var(--blue-main);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      min-height: 66px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drop-zone.matched {
+      background: #dcfce7;
+      border: 2px solid #16a34a;
+      color: #14532d;
+    }
+
+    /* =====================================================================
+       8. LKPD DIGITAL & 10. REFLEKSI FORMS
+       ===================================================================== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .form-group input, .form-group textarea {
+      padding: 15px 18px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      font-size: 18px;
+      background: var(--white);
+      line-height: 1.45;
+    }
+
+    .form-group input:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--green-main);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .action-btn {
+      background: var(--green-main);
+      color: var(--white);
+      border: none;
+      padding: 15px 26px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .action-btn:hover {
+      background: var(--green-dark);
+    }
+
+    .action-btn.gold {
+      background: var(--gold-bright);
+      color: var(--green-dark);
+    }
+
+    /* =====================================================================
+       FOOTER NAVIGATION & CLOSING MOTIVATION BANNER
+       ===================================================================== */
+    .bottom-nav {
+      background: var(--white);
+      padding: 12px 24px;
+      border-top: 2px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-arrow {
+      padding: 13px 26px;
+      border-radius: 14px;
+      border: 2px solid var(--green-main);
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .nav-arrow:hover {
+      background: var(--green-main);
+      color: var(--white);
+    }
+
+    .closing-banner {
+      background: linear-gradient(135deg, var(--green-dark), var(--blue-main));
+      color: var(--white);
+      padding: 28px;
+      border-radius: 22px;
+      border: 4px solid var(--gold-bright);
+      text-align: center;
+      margin-top: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .closing-banner blockquote {
+      font-size: 23px;
+      font-weight: 900;
+      line-height: 1.4;
+      color: #fef3c7;
+      margin-bottom: 12px;
+    }
+
+    .closing-banner p {
+      font-size: 19px;
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid, .materi-layout, .grid-3, .dnd-container, .grid-2, .form-grid, .opt-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-card h1 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mpi-shell" id="mpiApp">
+    <!-- TOP CONTROL BAR UNTUK LAYAR PID -->
+    <header class="topbar">
+      <div class="brand-box">
+        <div class="brand-badge">MPI</div>
+        <div class="brand-title">
+          <h1>IMPLEMENTASI DIGITALISASI PEMBELAJARAN</h1>
+          <p>UPTD SMP NEGERI SATU ATAP 3 KALIANDA • Fasilitator: MIRNAWATI, S.Pd.</p>
+        </div>
+      </div>
+
+      <div class="pid-controls">
+        <button class="pid-btn" id="narrationBtn" onclick="speakCurrentSection()" title="Dengarkan Penjelasan Narasi">
+          🔊 Narasi Materi
+        </button>
+        <div class="vol-box" title="Atur Volume Suara & Narasi">
+          <span>🎚️ Vol</span>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.8" onchange="updateVolume(this.value)" />
+        </div>
+        <button class="pid-btn" id="muteBtn" onclick="toggleMute()" title="Matikan / Nyalakan Suara">
+          🔈 Suara: AKTIF
+        </button>
+        <button class="pid-btn" onclick="toggleFullScreen()" title="Tampilan Layar Penuh PID">
+          ⛶ Layar Penuh
+        </button>
+        <button class="pid-btn" onclick="goToSection(0)" title="Kembali ke Menu Utama">
+          🏠 Menu Utama
+        </button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION MENU UTAMA (11 MENU) -->
+    <nav class="navbar" id="mainNavbar">
+      <button class="nav-item active" onclick="goToSection(0)">1. Beranda</button>
+      <button class="nav-item" onclick="goToSection(1)">2. Tujuan</button>
+      <button class="nav-item" onclick="goToSection(2)">3. Materi</button>
+      <button class="nav-item" onclick="goToSection(3)">4. Galeri Platform</button>
+      <button class="nav-item" onclick="goToSection(4)">5. Simulasi</button>
+      <button class="nav-item" onclick="goToSection(5)">6. Praktikum</button>
+      <button class="nav-item" onclick="goToSection(6)">7. Game Edukasi</button>
+      <button class="nav-item" onclick="goToSection(7)">8. LKPD Digital</button>
+      <button class="nav-item" onclick="goToSection(8)">9. Evaluasi</button>
+      <button class="nav-item" onclick="goToSection(9)">10. Refleksi</button>
+      <button class="nav-item" onclick="goToSection(10)">11. Profil</button>
+    </nav>
+
+    <!-- MAIN CONTENT STAGE -->
+    <main class="stage">
+      <!-- ==================== 1. BERANDA ==================== -->
+      <section class="section active" id="sec-0">
+        <div class="hero-grid">
+          <div class="hero-card">
+            <span class="hero-tag">🏫 PENGIMBASAN TRANSFORMASI DIGITAL SEKOLAH</span>
+            <h1>IMPLEMENTASI DIGITALISASI PEMBELAJARAN</h1>
+            <p class="subtitle">Mewujudkan Pembelajaran yang Aktif, Kreatif, Kolaboratif, dan Berbasis Teknologi.</p>
+
+            <div class="facilitator-pill">
+              <div class="role">Fasilitator Kegiatan Pengimbasan</div>
+              <div class="name">MIRNAWATI, S.Pd.</div>
+              <div class="school">UPTD SMP NEGERI SATU ATAP 3 KALIANDA</div>
+            </div>
+
+            <button class="btn-start" onclick="playSound('click'); goToSection(1)">
+              🚀 MULAI PENGIMBASAN
+            </button>
+          </div>
+
+          <div class="hero-visual">
+            <!-- Ilustrasi SVG Sekolah Hijau Modern, PID, Guru, Siswa, Laptop, Tablet, Smartphone, Internet & AI -->
+            <svg viewBox="0 0 560 410" width="100%" height="auto" aria-label="Ilustrasi Sekolah Hijau Digital Modern">
+              <defs>
+                <linearGradient id="pidScreen" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e0f2fe"/>
+                  <stop offset="100%" stop-color="#d1fae5"/>
+                </linearGradient>
+              </defs>
+              <rect x="12" y="12" width="536" height="386" rx="26" fill="rgba(255,255,255,0.12)" stroke="#fbbf24" stroke-width="2.5"/>
+              <!-- Elemen Daun Sekolah Hijau Asri -->
+              <path d="M24 380 Q45 320 95 340 Q65 375 24 380 Z" fill="#34d399" opacity="0.85"/>
+              <path d="M536 380 Q515 320 465 340 Q495 375 536 380 Z" fill="#34d399" opacity="0.85"/>
+
+              <!-- Cloud Internet & AI -->
+              <circle cx="95" cy="65" r="24" fill="#38bdf8"/>
+              <circle cx="122" cy="58" r="28" fill="#e0f2fe"/>
+              <circle cx="150" cy="66" r="22" fill="#38bdf8"/>
+              <text x="122" y="64" text-anchor="middle" font-size="13" font-weight="900" fill="#064e3b">INTERNET</text>
+
+              <rect x="385" y="40" width="130" height="44" rx="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/>
+              <text x="450" y="67" text-anchor="middle" font-size="15" font-weight="900" fill="#92400e">✨ GEMINI AI</text>
+
+              <line x1="155" y1="68" x2="245" y2="96" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6 4"/>
+              <line x1="415" y1="84" x2="355" y2="98" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6 4"/>
+
+              <!-- Papan Interaktif Digital (PID) -->
+              <rect x="150" y="96" width="260" height="154" rx="16" fill="#0f172a" stroke="#fbbf24" stroke-width="4"/>
+              <rect x="162" y="108" width="236" height="130" rx="10" fill="url(#pidScreen)"/>
+              <text x="280" y="138" text-anchor="middle" font-size="15" font-weight="900" fill="#064e3b">PAPAN INTERAKTIF DIGITAL</text>
+              <rect x="180" y="150" width="92" height="32" rx="8" fill="#10b981"/>
+              <text x="226" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">MPI Interaktif</text>
+              <rect x="284" y="150" width="96" height="32" rx="8" fill="#0284c7"/>
+              <text x="332" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">Simulasi & Kuis</text>
+              <rect x="180" y="192" width="200" height="30" rx="8" fill="#fef3c7" stroke="#d97706"/>
+              <text x="280" y="211" text-anchor="middle" font-size="12" font-weight="900" fill="#92400e">SMPN Satu Atap 3 Kalianda</text>
+              <!-- Tiang Penyangga PID -->
+              <rect x="265" y="250" width="30" height="32" fill="#cbd5e1"/>
+              <rect x="225" y="280" width="110" height="10" rx="5" fill="#94a3b8"/>
+
+              <!-- Ilustrasi Guru Fasilitator -->
+              <circle cx="92" cy="195" r="25" fill="#fde68a"/>
+              <path d="M64 190 Q92 152 120 190 Q123 226 112 238 L72 238 Q61 226 64 190 Z" fill="#047857"/>
+              <circle cx="92" cy="196" r="17" fill="#fed7aa"/>
+              <rect x="62" y="234" width="60" height="78" rx="16" fill="#10b981"/>
+              <line x1="122" y1="246" x2="176" y2="184" stroke="#fed7aa" stroke-width="9" stroke-linecap="round"/>
+              <text x="92" y="334" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">👩‍🏫 Guru Digital</text>
+
+              <!-- Ilustrasi Siswa & Perangkat (Laptop, Tablet, Smartphone) -->
+              <rect x="155" y="306" width="110" height="62" rx="14" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+              <text x="210" y="333" text-anchor="middle" font-size="22">👩‍🎓💻</text>
+              <text x="210" y="354" text-anchor="middle" font-size="12" font-weight="900" fill="#064e3b">Siswa & Laptop</text>
+
+              <rect x="280" y="306" width="110" height="62" rx="14" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+              <text x="335" y="333" text-anchor="middle" font-size="22">🧑‍🎓📱</text>
+              <text x="335" y="354" text-anchor="middle" font-size="12" font-weight="900" fill="#064e3b">Tablet & HP</text>
+
+              <rect x="405" y="306" width="115" height="62" rx="14" fill="#fef3c7" stroke="#fbbf24" stroke-width="2"/>
+              <text x="462" y="333" text-anchor="middle" font-size="22">🌿🏫</text>
+              <text x="462" y="354" text-anchor="middle" font-size="12" font-weight="900" fill="#92400e">Sekolah Asri</text>
+            </svg>
+            <p style="margin-top:10px; font-size:16px; font-weight:800; color:#fef3c7;">
+              Dioptimalkan untuk Layar PID • Responsif • Dapat Berjalan Tanpa Internet
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. TUJUAN KEGIATAN ==================== -->
+      <section class="section" id="sec-1">
+        <div class="sec-header">
+          <h2>🎯 TUJUAN KEGIATAN PENGIMBASAN</h2>
+          <span class="sec-badge">5 Fokus Utama Transformasi Digital Guru</span>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <h3><span>1️⃣</span> Memahami Konsep Digitalisasi</h3>
+            <p>Memahami hakikat digitalisasi pembelajaran sebagai upaya memperkuat pedagogi dan menghadirkan pengalaman belajar bermakna, bukan sekadar memindahkan teks ke layar.</p>
+          </div>
+          <div class="card">
+            <h3><span>2️⃣</span> Mengenal Platform & Teknologi</h3>
+            <p>Mengenal fungsi dan keunggulan beragam teknologi pendidikan seperti Google Workspace, Canva, Gemini AI, Quizizz, Wordwall, dan Media Pembelajaran Interaktif (MPI).</p>
+          </div>
+          <div class="card">
+            <h3><span>3️⃣</span> Meningkatkan Kompetensi Digital</h3>
+            <p>Meningkatkan keterampilan literasi digital, kurasi konten, keamanan akun belajar.id, serta pemanfaatan kecerdasan artifisial secara bijak bagi guru SMP.</p>
+          </div>
+          <div class="card">
+            <h3><span>4️⃣</span> Integrasi dalam Pembelajaran</h3>
+            <p>Mampu memadukan perangkat Layar PID, laptop, dan gawai ke dalam skenario RPP/Modul Ajar sesuai karakteristik tiap mata pelajaran.</p>
+          </div>
+          <div class="card">
+            <h3><span>5️⃣</span> Pembelajaran Berpusat pada Siswa</h3>
+            <p>Menciptakan pembelajaran yang interaktif, kolaboratif, menyenangkan, dan berpihak pada kebutuhan belajar peserta didik.</p>
+          </div>
+          <div class="card" style="background: linear-gradient(135deg, #ecfdf5, #e0f2fe); border-color: var(--gold-bright);">
+            <h3><span>🏆</span> Output Praktis Kegiatan</h3>
+            <p>Setiap peserta menghasilkan <strong>rancangan pembelajaran digital dan produk evaluasi/media ajar siap pakai</strong> untuk diterapkan di UPTD SMPN Satu Atap 3 Kalianda.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. MATERI INTI (A - H) ==================== -->
+      <section class="section" id="sec-2">
+        <div class="sec-header">
+          <h2>📚 MATERI SISTEMATIS DIGITALISASI PEMBELAJARAN</h2>
+          <span class="sec-badge">Pilih Submateri A – H di Panel Kiri</span>
+        </div>
+        <div class="materi-layout">
+          <div class="materi-menu" id="materiMenu">
+            <button class="materi-btn active" onclick="showMateri(0)">A. Mengenal Digitalisasi Pembelajaran</button>
+            <button class="materi-btn" onclick="showMateri(1)">B. Mengapa Digitalisasi Penting?</button>
+            <button class="materi-btn" onclick="showMateri(2)">C. Konvensional vs Digital</button>
+            <button class="materi-btn" onclick="showMateri(3)">D. Manfaat bagi Guru & Siswa</button>
+            <button class="materi-btn" onclick="showMateri(4)">E. Kompetensi Digital Guru</button>
+            <button class="materi-btn" onclick="showMateri(5)">F. Pemanfaatan AI dalam Pendidikan</button>
+            <button class="materi-btn" onclick="showMateri(6)">G. Tantangan & Solusi Implementasi</button>
+            <button class="materi-btn" onclick="showMateri(7)">H. Strategi Menerapkan di Sekolah</button>
+          </div>
+          <div class="materi-viewer" id="materiViewer">
+            <!-- Diisi otomatis oleh JavaScript -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. GALERI PLATFORM DIGITAL ==================== -->
+      <section class="section" id="sec-3">
+        <div class="sec-header">
+          <h2>🌐 GALERI 10 PLATFORM DIGITAL PENDIDIKAN</h2>
+          <span class="sec-badge">Fungsi, Manfaat & Contoh Praktis di SMP</span>
+        </div>
+        <div class="grid-2" id="platformGallery">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </section>
+
+      <!-- ==================== 5. SIMULASI INTERAKTIF ==================== -->
+      <section class="section" id="sec-4">
+        <div class="sec-header">
+          <h2>🖥️ SIMULASI INTERAKTIF SITUASI PEMBELAJARAN</h2>
+          <span class="sec-badge">Klik Tombol Skenario untuk Melihat Hasil Simulasi</span>
+        </div>
+        <div class="sim-buttons" id="simButtons">
+          <button class="sim-btn active" onclick="showSim(0)">1. Guru Mengajar dengan Media Digital</button>
+          <button class="sim-btn" onclick="showSim(1)">2. Guru Membuat Kuis Interaktif</button>
+          <button class="sim-btn" onclick="showSim(2)">3. Guru Menggunakan AI untuk Bahan Ajar</button>
+          <button class="sim-btn" onclick="showSim(3)">4. Guru Membagikan Materi & Tugas Digital</button>
+          <button class="sim-btn" onclick="showSim(4)">5. Siswa Belajar dengan Perangkat Digital</button>
+        </div>
+        <div class="sim-screen" id="simScreen">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </section>
+
+      <!-- ==================== 6. PRAKTIKUM DIGITAL ==================== -->
+      <section class="section" id="sec-5">
+        <div class="sec-header">
+          <h2>🛠️ PRAKTIKUM DIGITAL LANGSUNG DI LAYAR PID</h2>
+          <span class="sec-badge">Panduan Langkah Singkat & Mudah Diikuti</span>
+        </div>
+        <div class="grid-2">
+          <div class="prak-card">
+            <h3>🤖 Praktik 1: Membuat Rancangan Materi dengan Gemini AI</h3>
+            <p>Menyusun ringkasan materi, tujuan belajar, dan soal HOTS dalam hitungan detik.</p>
+            <ul class="step-list">
+              <li><span class="step-num">1</span> Buka aplikasi/situs <strong>Gemini AI</strong> pada browser Google Chrome di Layar PID atau laptop.</li>
+              <li><span class="step-num">2</span> Ketik perintah spesifik: <em>"Buatkan ringkasan materi IPA Kelas VII tentang Tata Surya beserta 3 analogi mudah dan 5 soal pilihan ganda HOTS."</em></li>
+              <li><span class="step-num">3</span> Periksa dan sesuaikan bahasa jawaban AI agar relevan dengan peserta didik SMP.</li>
+              <li><span class="step-num">4</span> Salin hasil rancangan ke Google Docs atau salindia Canva.</li>
+            </ul>
+          </div>
+
+          <div class="prak-card" style="border-top-color: var(--blue-main);">
+            <h3>🎨 Praktik 2: Membuat Presentasi Menarik dengan Canva</h3>
+            <p>Mengubah draf materi teks menjadi tampilan visual modern yang jelas dibaca dari jarak jauh.</p>
+            <ul class="step-list">
+              <li><span class="step-num">1</span> Masuk ke <strong>Canva Pendidikan (akun belajar.id)</strong> lalu pilih format <em>Presentasi 16:9</em>.</li>
+              <li><span class="step-num">2</span> Pilih template edukasi dengan kontras cerah dan ukuran huruf besar (minimal 24 pt).</li>
+              <li><span class="step-num">3</span> Masukkan poin inti materi (maksimal 5 baris per slide) dan tambahkan ilustrasi dari menu <em>Elemen</em>.</li>
+              <li><span class="step-num">4</span> Klik <strong>Tampilkan (Present)</strong> di Layar PID dan manfaatkan pena coret sentuh.</li>
+            </ul>
+          </div>
+
+          <div class="prak-card" style="border-top-color: var(--gold-bright);">
+            <h3>📝 Praktik 3: Membuat Kuis Evaluasi dengan Google Forms</h3>
+            <p>Merancang asesmen harian yang mengoreksi otomatis dan merekap nilai ke Spreadsheet.</p>
+            <ul class="step-list">
+              <li><span class="step-num">1</span> Buka <strong>Google Drive</strong> → klik tombol <strong>+ Baru</strong> → pilih <strong>Google Formulir</strong>.</li>
+              <li><span class="step-num">2</span> Masuk ke tab <strong>Setelan</strong> → aktifkan opsi <strong>Jadikan ini sebagai kuis</strong>.</li>
+              <li><span class="step-num">3</span> Buat kolom Nama & Kelas, lalu ketik 5 soal pilihan ganda beserta <strong>Kunci Jawaban dan Poin</strong>.</li>
+              <li><span class="step-num">4</span> Klik <strong>Kirim</strong> → salin tautan pendek untuk dibagikan ke siswa.</li>
+            </ul>
+          </div>
+
+          <div class="prak-card" style="border-top-color: var(--green-dark);">
+            <h3>💻 Praktik 4: Membuat Media Pembelajaran Interaktif Sederhana</h3>
+            <p>Menyatukan materi, gambar, dan kuis dalam satu navigasi klik yang ramah Layar PID.</p>
+            <ul class="step-list">
+              <li><span class="step-num">1</span> Susun alur navigasi: <em>Beranda → Tujuan → Materi → Simulasi/Video → Kuis Evaluasi</em>.</li>
+              <li><span class="step-num">2</span> Gunakan fitur tautan antar-halaman di <strong>Canva</strong>, <strong>Google Sites</strong>, atau file <strong>HTML MPI</strong>.</li>
+              <li><span class="step-num">3</span> Uji coba seluruh tombol dengan sentuhan jari langsung di Layar PID.</li>
+              <li><span class="step-num">4</span> Simpan dan bagikan tautan/file ke rekan guru sejawat di sekolah.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. GAME EDUKASI ==================== -->
+      <section class="section" id="sec-6">
+        <div class="sec-header">
+          <h2>🎮 GAME EDUKASI: "GURU MELEK DIGITAL"</h2>
+          <span class="sec-badge" id="gameScoreBadge">Skor Game: 0 Poin</span>
+        </div>
+
+        <div class="game-tabs">
+          <button class="game-tab active" onclick="switchGameMode('platform')">1. Tebak Nama Platform</button>
+          <button class="game-tab" onclick="switchGameMode('match')">2. Cocokkan Platform & Fungsi (Drag & Drop)</button>
+          <button class="game-tab" onclick="switchGameMode('tf')">3. Benar atau Salah</button>
+          <button class="game-tab" onclick="switchGameMode('term')">4. Tebak Istilah Teknologi Pendidikan</button>
+        </div>
+
+        <div class="game-arena" id="gameArena">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </section>
+
+      <!-- ==================== 8. LKPD DIGITAL ==================== -->
+      <section class="section" id="sec-7">
+        <div class="sec-header">
+          <h2>📋 LKPD DIGITAL: "MERANCANG PEMBELAJARAN BERBASIS DIGITAL"</h2>
+          <span class="sec-badge">Tersimpan Otomatis di Perangkat</span>
+        </div>
+        <div class="card">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>1. Nama Peserta</label>
+              <input type="text" id="lkpd_nama" placeholder="Ketik nama lengkap beserta gelar..." oninput="saveLKPD()" />
+            </div>
+            <div class="form-group">
+              <label>2. Asal Sekolah</label>
+              <input type="text" id="lkpd_sekolah" value="UPTD SMP Negeri Satu Atap 3 Kalianda" oninput="saveLKPD()" />
+            </div>
+            <div class="form-group">
+              <label>3. Mata Pelajaran</label>
+              <input type="text" id="lkpd_mapel" placeholder="Contoh: IPA / Matematika / Bahasa Indonesia" oninput="saveLKPD()" />
+            </div>
+            <div class="form-group">
+              <label>4. Materi yang Akan Diajarkan</label>
+              <input type="text" id="lkpd_materi" placeholder="Contoh: Klasifikasi Makhluk Hidup (Kelas VII)" oninput="saveLKPD()" />
+            </div>
+            <div class="form-group full">
+              <label>5. Platform Digital yang Akan Digunakan</label>
+              <input type="text" id="lkpd_platform" placeholder="Contoh: Layar PID, Gemini AI, Canva Pendidikan, dan Google Forms" oninput="saveLKPD()" />
+            </div>
+            <div class="form-group full">
+              <label>6. Rancangan Kegiatan Pembelajaran</label>
+              <textarea rows="3" id="lkpd_rancangan" placeholder="Tuliskan langkah kegiatan pendahuluan, inti, dan penutup yang memanfaatkan media digital..." oninput="saveLKPD()"></textarea>
+            </div>
+            <div class="form-group">
+              <label>7. Produk Digital yang Akan Dibuat</label>
+              <textarea rows="3" id="lkpd_produk" placeholder="Contoh: Slide Presentasi Interaktif 8 Halaman & Kuis Evaluasi 10 Soal" oninput="saveLKPD()"></textarea>
+            </div>
+            <div class="form-group">
+              <label>8. Rencana Penerapan di Kelas</label>
+              <textarea rows="3" id="lkpd_rencana" placeholder="Contoh: Diterapkan pada pertemuan pekan depan menggunakan Layar PID secara berkelompok" oninput="saveLKPD()"></textarea>
+            </div>
+          </div>
+          <div style="margin-top: 22px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+            <button class="action-btn" onclick="saveLKPD(true)">💾 Simpan LKPD</button>
+            <button class="action-btn gold" onclick="exportLKPDText()">📄 Unduh Hasil LKPD (.txt)</button>
+            <span id="lkpdStatus" style="font-weight:800; color:var(--green-main); font-size:17px;"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 9. EVALUASI (15 SOAL PG) ==================== -->
+      <section class="section" id="sec-8">
+        <div class="sec-header">
+          <h2>✅ EVALUASI IMPLEMENTASI DIGITALISASI PEMBELAJARAN</h2>
+          <span class="sec-badge" id="evalProgressBadge">Progres: 0 / 15 Soal</span>
+        </div>
+        <div class="card" id="evalContainer">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </section>
+
+      <!-- ==================== 10. REFLEKSI DAN TINDAK LANJUT ==================== -->
+      <section class="section" id="sec-9">
+        <div class="sec-header">
+          <h2>🌱 REFLEKSI DAN RENCANA TINDAK LANJUT</h2>
+          <span class="sec-badge">Komitmen Transformasi Digital Guru</span>
+        </div>
+        <div class="card">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>1. Apa hal baru yang saya pelajari hari ini?</label>
+              <textarea rows="3" id="ref_1" placeholder="Tuliskan wawasan atau keterampilan baru yang Anda dapatkan..." oninput="saveRefleksi()"></textarea>
+            </div>
+            <div class="form-group">
+              <label>2. Teknologi apa yang akan saya gunakan dalam pembelajaran?</label>
+              <textarea rows="3" id="ref_2" placeholder="Sebutkan aplikasi atau perangkat pilihan Anda..." oninput="saveRefleksi()"></textarea>
+            </div>
+            <div class="form-group">
+              <label>3. Apa tantangan yang mungkin saya hadapi?</label>
+              <textarea rows="3" id="ref_3" placeholder="Tuliskan kendala yang mungkin muncul di kelas..." oninput="saveRefleksi()"></textarea>
+            </div>
+            <div class="form-group">
+              <label>4. Apa langkah nyata yang akan saya lakukan setelah kegiatan ini?</label>
+              <textarea rows="3" id="ref_4" placeholder="Tuliskan aksi konkret dalam waktu dekat..." oninput="saveRefleksi()"></textarea>
+            </div>
+          </div>
+          <div style="margin-top:18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+            <button class="action-btn" onclick="saveRefleksi(true)">💾 Simpan Refleksi</button>
+            <span id="refStatus" style="font-weight:800; color:var(--green-main); font-size:17px;"></span>
+          </div>
+        </div>
+
+        <div class="closing-banner">
+          <blockquote>
+            "TEKNOLOGI TIDAK MENGGANTIKAN GURU, TETAPI GURU YANG MAMPU MEMANFAATKAN TEKNOLOGI AKAN MENGHADIRKAN PEMBELAJARAN YANG LEBIH BERMAKNA."
+          </blockquote>
+          <p>Digitalisasi bukan sekadar menggunakan perangkat teknologi, tetapi tentang menghadirkan pengalaman belajar yang lebih baik bagi peserta didik.</p>
+        </div>
+      </section>
+
+      <!-- ==================== 11. PROFIL FASILITATOR ==================== -->
+      <section class="section" id="sec-10">
+        <div class="sec-header">
+          <h2>👩‍🏫 PROFIL FASILITATOR PENGIMBASAN</h2>
+          <span class="sec-badge">UPTD SMP Negeri Satu Atap 3 Kalianda</span>
+        </div>
+        <div class="grid-2" style="align-items:center;">
+          <div class="card" style="text-align:center; border:3px solid var(--gold-bright);">
+            <div style="width:126px; height:126px; margin:0 auto 16px; border-radius:50%; background:linear-gradient(135deg, var(--green-main), var(--blue-main)); display:flex; align-items:center; justify-content:center; font-size:60px; color:#fff; border:4px solid var(--gold-bright); box-shadow:0 8px 20px rgba(0,0,0,0.15);">
+              👩‍🏫
+            </div>
+            <h3 style="justify-content:center; font-size:30px; color:var(--green-dark);">MIRNAWATI, S.Pd.</h3>
+            <p style="font-size:18px; font-weight:900; color:var(--gold-main); margin:8px 0;">
+              FASILITATOR PENGIMBASAN IMPLEMENTASI DIGITALISASI
+            </p>
+            <p style="font-size:20px; font-weight:800; color:var(--blue-main);">
+              UPTD SMP NEGERI SATU ATAP 3 KALIANDA
+            </p>
+            <p style="margin-top:14px; color:var(--text-muted); font-size:17px;">
+              Pendidik & Penggerak Inovasi Media Pembelajaran Interaktif • Kabupaten Lampung Selatan
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>🌟 Dedikasi untuk Kemajuan Pendidikan</h3>
+            <p style="margin-bottom:14px;">
+              Kegiatan pengimbasan ini dihadirkan untuk mendampingi rekan-rekan pendidik di <strong>UPTD SMP Negeri Satu Atap 3 Kalianda</strong> agar semakin percaya diri memanfaatkan Papan Interaktif Digital (PID), ekosistem akun belajar.id, serta kecerdasan artifisial dalam pembelajaran sehari-hari.
+            </p>
+            <div class="example-box">
+              <strong>Pesan Inspiratif Fasilitator:</strong>
+              "Perubahan besar di ruang kelas selalu dimulai dari keberanian guru untuk mencoba hal baru hari ini. Mari bersama wujudkan sekolah hijau yang modern, kolaboratif, dan inspiratif!"
+            </div>
+          </div>
+        </div>
+
+        <div class="closing-banner">
+          <blockquote>
+            "TEKNOLOGI TIDAK MENGGANTIKAN GURU, TETAPI GURU YANG MAMPU MEMANFAATKAN TEKNOLOGI AKAN MENGHADIRKAN PEMBELAJARAN YANG LEBIH BERMAKNA."
+          </blockquote>
+          <p>Digitalisasi bukan sekadar menggunakan perangkat teknologi, tetapi tentang menghadirkan pengalaman belajar yang lebih baik bagi peserta didik.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM TOUCH NAVIGATION BAR -->
+    <footer class="bottom-nav">
+      <button class="nav-arrow" id="prevBtn" onclick="prevSection()">⬅️ Sebelumnya</button>
+      <div style="font-weight:900; color:var(--green-dark); font-size:17px;" id="pageIndicator">
+        Halaman 1 dari 11 — BERANDA
+      </div>
+      <button class="nav-arrow" id="nextBtn" onclick="nextSection()">Berikutnya ➡️</button>
+    </footer>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. SISTEM AUDIO, EFEK SUARA WEB AUDIO API & NARASI SUARA (TTS)
+       ===================================================================== */
+    let isMuted = false;
+    let masterVolume = 0.8;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function updateVolume(val) {
+      masterVolume = parseFloat(val);
+      if (masterVolume === 0) {
+        isMuted = true;
+        document.getElementById('muteBtn').textContent = '🔇 Suara: NONAKTIF';
+      } else if (isMuted) {
+        isMuted = false;
+        document.getElementById('muteBtn').textContent = '🔈 Suara: AKTIF';
+      }
+    }
+
+    function playSound(type) {
+      if (isMuted || masterVolume <= 0) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        const vol = 0.14 * masterVolume;
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          gain.gain.setValueAtTime(vol * 0.7, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(150, now + 0.26);
+          gain.gain.setValueAtTime(vol * 0.85, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        }
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const btn = document.getElementById('muteBtn');
+      btn.textContent = isMuted ? '🔇 Suara: NONAKTIF' : '🔈 Suara: AKTIF';
+      if (isMuted && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        document.getElementById('narrationBtn').classList.remove('speaking');
+      }
+    }
+
+    function speakText(text) {
+      if (isMuted || masterVolume <= 0 || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'id-ID';
+      utter.volume = masterVolume;
+      utter.rate = 0.98;
+      const btn = document.getElementById('narrationBtn');
+      utter.onstart = () => btn.classList.add('speaking');
+      utter.onend = () => btn.classList.remove('speaking');
+      utter.onerror = () => btn.classList.remove('speaking');
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrentSection() {
+      if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        document.getElementById('narrationBtn').classList.remove('speaking');
+        return;
+      }
+      const activeSec = document.querySelector('.section.active');
+      if (!activeSec) return;
+      const cleanText = activeSec.innerText.replace(/\s+/g, ' ').slice(0, 1100);
+      speakText(cleanText);
+    }
+
+    function toggleFullScreen() {
+      playSound('click');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /* =====================================================================
+       2. NAVIGASI 11 MENU UTAMA
+       ===================================================================== */
+    const sectionTitles = [
+      'BERANDA', 'TUJUAN KEGIATAN', 'MATERI INTI', 'GALERI PLATFORM DIGITAL',
+      'SIMULASI INTERAKTIF', 'PRAKTIKUM DIGITAL', 'GAME EDUKASI',
+      'LKPD DIGITAL', 'EVALUASI (15 SOAL)', 'REFLEKSI & TINDAK LANJUT', 'PROFIL FASILITATOR'
+    ];
+    let currentSection = 0;
+
+    function goToSection(idx) {
+      if (idx < 0 || idx >= sectionTitles.length) return;
+      playSound('click');
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        document.getElementById('narrationBtn').classList.remove('speaking');
+      }
+      currentSection = idx;
+
+      document.querySelectorAll('.section').forEach((s, i) => s.classList.toggle('active', i === idx));
+      document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', i === idx));
+
+      document.getElementById('pageIndicator').textContent =
+        `Halaman ${idx + 1} dari ${sectionTitles.length} — ${sectionTitles[idx]}`;
+      document.getElementById('prevBtn').style.visibility = idx === 0 ? 'hidden' : 'visible';
+      document.getElementById('nextBtn').style.visibility = idx === sectionTitles.length - 1 ? 'hidden' : 'visible';
+
+      const activeBtn = document.querySelectorAll('.nav-item')[idx];
+      if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+
+    function nextSection() { goToSection(currentSection + 1); }
+    function prevSection() { goToSection(currentSection - 1); }
+
+    /* =====================================================================
+       3. MATERI LENGKAP (SUBMATERI A - H)
+       ===================================================================== */
+    const materiData = [
+      {
+        title: 'A. Mengenal Digitalisasi Pembelajaran',
+        body: `
+          <p><strong>Digitalisasi pembelajaran</strong> adalah proses pengintegrasian perangkat digital, media interaktif, jaringan internet, serta kecerdasan artifisial ke dalam perencanaan, pelaksanaan, dan evaluasi pembelajaran di kelas.</p>
+          <p>Inti dari digitalisasi bukanlah menggantikan guru dengan mesin, melainkan memberdayakan guru agar dapat menyajikan materi yang abstrak menjadi lebih visual, konkret, dan mudah dipahami siswa SMP.</p>
+          <div class="example-box">
+            <strong>📌 Contoh Nyata di Kelas SMP:</strong>
+            Pada pelajaran IPA materi Sistem Tata Surya, guru tidak hanya menggambar lingkaran di papan tulis, tetapi menampilkan simulasi rotasi planet di Layar PID sehingga siswa dapat menyentuh setiap planet untuk melihat karakteristiknya.
+          </div>
+        `
+      },
+      {
+        title: 'B. Mengapa Digitalisasi Pembelajaran Penting?',
+        body: `
+          <p>Peserta didik SMP saat ini tumbuh di era teknologi. Metode ceramah satu arah tanpa dukungan visual sering kali membuat perhatian siswa cepat teralihkan.</p>
+          <ul style="margin-left:24px; line-height:1.75; font-size:18px;">
+            <li><strong>Selaras dengan Gaya Belajar Siswa Masa Kini:</strong> Memadukan elemen visual, audio, dan interaksi sentuh secara bersamaan.</li>
+            <li><strong>Meningkatkan Efisiensi Kerja Guru:</strong> Penyusunan modul ajar, koreksi kuis, dan rekap nilai menjadi jauh lebih cepat.</li>
+            <li><strong>Memperluas Jendela Ilmu Pengetahuan:</strong> Siswa dapat melihat fenomena nyata melalui video edukasi dan simulasi digital.</li>
+          </ul>
+          <div class="example-box">
+            <strong>📌 Contoh Nyata di Kelas SMP:</strong>
+            Dalam pelajaran IPS tentang keragaman budaya Nusantara, guru menampilkan video dokumenter singkat dan peta digital interaktif di Layar PID sehingga siswa lebih antusias berdiskusi.
+          </div>
+        `
+      },
+      {
+        title: 'C. Perbedaan Pembelajaran Konvensional dan Digital',
+        body: `
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Aspek Pembelajaran</th>
+                <th>Pembelajaran Konvensional</th>
+                <th>Pembelajaran Berbasis Digital</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Peran Guru</strong></td>
+                <td>Pusat informasi utama (ceramah dominan)</td>
+                <td>Fasilitator, perancang pengalaman belajar, dan pembimbing</td>
+              </tr>
+              <tr>
+                <td><strong>Media Pembelajaran</strong></td>
+                <td>Papan tulis manual dan buku teks statis</td>
+                <td>Layar PID, MPI, Canva, video edukasi, dan simulasi interaktif</td>
+              </tr>
+              <tr>
+                <td><strong>Keaktifan Siswa</strong></td>
+                <td>Cenderung pasif mendengar dan menyalin</td>
+                <td>Aktif menyentuh layar, bereksplorasi, dan bermain kuis</td>
+              </tr>
+              <tr>
+                <td><strong>Evaluasi & Umpan Balik</strong></td>
+                <td>Koreksi manual membutuhkan waktu lama</td>
+                <td>Skor otomatis seketika melalui Google Forms atau Quizizz</td>
+              </tr>
+            </tbody>
+          </table>
+        `
+      },
+      {
+        title: 'D. Manfaat Digitalisasi bagi Guru dan Siswa',
+        body: `
+          <div class="grid-2">
+            <div style="background:#ecfdf5; padding:20px; border-radius:16px; border:2px solid #10b981;">
+              <h4 style="color:#064e3b; font-size:21px; margin-bottom:10px;">👩‍🏫 Manfaat bagi Guru</h4>
+              <ul style="margin-left:20px; line-height:1.65; font-size:17px;">
+                <li>Mempercepat pembuatan Modul Ajar, LKPD, dan soal latihan berbantuan AI.</li>
+                <li>Arsip bahan ajar tersimpan aman di Google Drive dan mudah diperbarui.</li>
+                <li>Memudahkan pembelajaran berdiferensiasi sesuai kemampuan siswa.</li>
+              </ul>
+            </div>
+            <div style="background:#e0f2fe; padding:20px; border-radius:16px; border:2px solid #0284c7;">
+              <h4 style="color:#0369a1; font-size:21px; margin-bottom:10px;">🎒 Manfaat bagi Siswa</h4>
+              <ul style="margin-left:20px; line-height:1.65; font-size:17px;">
+                <li>Belajar terasa menyenangkan karena unsur visual, animasi, dan gamifikasi.</li>
+                <li>Mendapat umpan balik langsung saat mengerjakan soal latihan.</li>
+                <li>Melatih kecakapan literasi digital dan kolaborasi abad ke-21.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="example-box">
+            <strong>📌 Contoh Nyata di Kelas SMP:</strong>
+            Guru Bahasa Inggris mengadakan kuis mencocokkan kosakata di Layar PID; siswa yang biasanya pendiam menjadi bersemangat maju menyentuh jawaban di depan kelas.
+          </div>
+        `
+      },
+      {
+        title: 'E. Kompetensi Digital yang Harus Dimiliki Guru',
+        body: `
+          <p>Untuk mengoptimalkan pembelajaran digital di sekolah, guru perlu menguasai 5 kompetensi inti berikut:</p>
+          <ul style="margin-left:24px; line-height:1.75; font-size:18px;">
+            <li><strong>1. Literasi Informasi & Kurasi Konten:</strong> Mampu memilih sumber belajar digital yang valid dan sesuai jenjang SMP.</li>
+            <li><strong>2. Komunikasi & Kolaborasi Digital:</strong> Terampil mengelola kelas virtual menggunakan Google Classroom dan Drive.</li>
+            <li><strong>3. Produksi Bahan Ajar Digital:</strong> Mampu merancang presentasi visual (Canva), kuis daring, dan MPI sederhana.</li>
+            <li><strong>4. Keamanan & Etika Digital:</strong> Melindungi kerahasiaan akun belajar.id, privasi siswa, dan menghargai hak cipta.</li>
+            <li><strong>5. Pengoperasian Perangkat Kelas:</strong> Terampil mengoperasikan Layar PID serta menyiapkan mode offline saat jaringan terganggu.</li>
+          </ul>
+        `
+      },
+      {
+        title: 'F. Pemanfaatan AI dalam Dunia Pendidikan',
+        body: `
+          <p><strong>Kecerdasan Artifisial (AI)</strong> seperti <em>Gemini AI</em> hadir sebagai asisten cerdas yang membantu guru menyiapkan perangkat pembelajaran secara cepat dan kreatif.</p>
+          <ul style="margin-left:24px; line-height:1.75; font-size:18px;">
+            <li><strong>Merancang Modul Ajar & Apersepsi:</strong> Menghasilkan ide pemantik diskusi yang menarik minat siswa SMP.</li>
+            <li><strong>Menyusun Soal Berjenjang (LOTS hingga HOTS):</strong> Membuat paket soal latihan lengkap dengan kunci jawaban dan pembahasan.</li>
+            <li><strong>Membuat Analogi Materi Sulit:</strong> Menjelaskan konsep rumit dengan contoh sehari-hari di lingkungan Kalianda.</li>
+          </ul>
+          <div class="example-box">
+            <strong>⚠️ Catatan Penting Penggunaan AI:</strong>
+            AI adalah asisten pendukung, bukan pengganti pertimbangan profesional guru. Guru tetap wajib menelaah dan menyunting hasil AI sebelum digunakan di kelas.
+          </div>
+        `
+      },
+      {
+        title: 'G. Tantangan dan Solusi Implementasi Digitalisasi',
+        body: `
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Tantangan yang Dihadapi</th>
+                <th>Solusi Praktis di Sekolah</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Koneksi internet terkadang lambat atau terputus</td>
+                <td>Gunakan <strong>MPI berbasis HTML Offline</strong> serta materi/video yang sudah diunduh di Layar PID.</td>
+              </tr>
+              <tr>
+                <td>Keterbatasan perangkat gawai milik peserta didik</td>
+                <td>Gunakan model <strong>1 Layar PID untuk seluruh kelas</strong> atau kerja kelompok (1 perangkat untuk 4–5 siswa).</td>
+              </tr>
+              <tr>
+                <td>Guru merasa ragu atau takut salah mencoba teknologi</td>
+                <td>Mulai dari aplikasi paling akrab (Canva / Google Forms) dan belajar bersama di komunitas belajar sekolah.</td>
+              </tr>
+              <tr>
+                <td>Siswa membuka aplikasi di luar materi pelajaran</td>
+                <td>Terapkan kesepakatan kelas digital dan pendampingan aktif saat sesi eksplorasi berlangsung.</td>
+              </tr>
+            </tbody>
+          </table>
+        `
+      },
+      {
+        title: 'H. Strategi Menerapkan Digitalisasi di Sekolah',
+        body: `
+          <p>Penerapan digitalisasi di UPTD SMP Negeri Satu Atap 3 Kalianda dapat diwujudkan melalui langkah bertahap <strong>4M</strong>:</p>
+          <ul style="margin-left:24px; line-height:1.8; font-size:18px;">
+            <li><strong>1. Mulai dari Langkah Kecil:</strong> Manfaatkan Layar PID setiap mengajar untuk menampilkan ringkasan visual dan gambar pendukung.</li>
+            <li><strong>2. Modifikasi Bahan Ajar yang Ada:</strong> Ubah file materi lama menjadi presentasi Canva atau kuis interaktif.</li>
+            <li><strong>3. Manfaatkan Akun belajar.id:</strong> Gunakan seluruh fasilitas gratis Canva Pendidikan Pro dan Google Workspace.</li>
+            <li><strong>4. Mengimbaskan Praktik Baik:</strong> Berbagi template media ajar antar-guru mata pelajaran secara rutin.</li>
+          </ul>
+        `
+      }
+    ];
+
+    function showMateri(idx) {
+      playSound('click');
+      document.querySelectorAll('.materi-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      const item = materiData[idx];
+      document.getElementById('materiViewer').innerHTML = `<h3>${item.title}</h3>${item.body}`;
+    }
+
+    /* =====================================================================
+       4. GALERI 10 PLATFORM DIGITAL
+       ===================================================================== */
+    const platforms = [
+      {
+        icon: '🏫', name: '1. Google Classroom', tag: 'Manajemen Kelas (LMS)',
+        func: 'Ruang kelas virtual untuk mendistribusikan materi, tugas, pengumuman, dan penilaian secara terstruktur.',
+        benefit: 'Tugas siswa tersimpan rapi tanpa memenuhi memori HP guru; rekap nilai otomatis.',
+        example: 'Guru Bahasa Indonesia membagikan LKPD teks laporan hasil observasi dan siswa mengunggah hasilnya di satu tempat.'
+      },
+      {
+        icon: '📝', name: '2. Google Forms', tag: 'Evaluasi & Survei Otomatis',
+        func: 'Membuat kuis pilihan ganda, isian singkat, dan formulir refleksi dengan sistem koreksi otomatis.',
+        benefit: 'Menghemat waktu koreksi ulangan harian dan langsung menghasilkan analisis butir soal.',
+        example: 'Ulangan harian Matematika 15 soal pilihan ganda dengan acak urutan soal dan skor langsung muncul.'
+      },
+      {
+        icon: '☁️', name: '3. Google Drive', tag: 'Penyimpanan Cloud & Kolaborasi',
+        func: 'Menyimpan modul ajar, video, bank soal, dan administrasi pembelajaran secara aman di awan.',
+        benefit: 'Materi mudah dibuka langsung dari Layar PID kelas tanpa khawatir flashdisk terkena virus.',
+        example: 'Folder bersama bank soal dan perangkat ajar guru UPTD SMPN Satu Atap 3 Kalianda.'
+      },
+      {
+        icon: '🎨', name: '4. Canva Pendidikan', tag: 'Desain Visual & Presentasi',
+        func: 'Membuat salindia presentasi interaktif, infografis, poster edukasi, LKPD menarik, dan video ajar.',
+        benefit: 'Tampilan materi sangat menarik, kaya ilustrasi, dan gratis fitur Pro dengan akun belajar.id.',
+        example: 'Guru PPKn membuat infografis norma masyarakat yang ditampilkan besar di Layar PID.'
+      },
+      {
+        icon: '✨', name: '5. Gemini AI', tag: 'Asisten Kecerdasan Artifisial',
+        func: 'Membantu menyusun rancangan pembelajaran, ide apersepsi, ringkasan materi, dan soal latihan.',
+        benefit: 'Mempercepat persiapan mengajar dan memperkaya variasi metode belajar aktif.',
+        example: 'Guru meminta Gemini AI membuatkan skenario studi kasus IPA tentang pencemaran lingkungan.'
+      },
+      {
+        icon: '▶️', name: '6. YouTube Edukasi', tag: 'Media Audio-Visual',
+        func: 'Menyajikan video eksperimen sains, dokumenter sejarah, percakapan bahasa, dan tutorial praktik.',
+        benefit: 'Membawa fenomena nyata ke dalam ruang kelas sehingga siswa lebih mudah memahami konsep.',
+        example: 'Menayangkan video proses letusan gunung berapi dalam pelajaran IPS sebelum diskusi kelompok.'
+      },
+      {
+        icon: '⚡', name: '7. Quizizz', tag: 'Kuis Gamifikasi Interaktif',
+        func: 'Menyelenggarakan kuis cepat berbasis permainan dengan papan peringkat dan mode tim.',
+        benefit: 'Membangun antusiasme, fokus, dan sportivitas siswa saat review materi di akhir jam pelajaran.',
+        example: 'Kuis kelompok 10 menit di Layar PID untuk menguji penguasaan kosakata Bahasa Inggris.'
+      },
+      {
+        icon: '🎡', name: '8. Wordwall', tag: 'Permainan Edukatif Sentuh',
+        func: 'Membuat game mencocokkan pasangan kata, roda acak nama siswa, teka-teki silang, dan kuis kotak.',
+        benefit: 'Sangat interaktif dimainkan dengan menyentuh langsung Layar PID secara bergiliran.',
+        example: 'Menggunakan Roda Acak (Random Wheel) untuk memilih siswa yang membacakan kesimpulan diskusi.'
+      },
+      {
+        icon: '🌐', name: '9. Google Sites', tag: 'Portal Bahan Ajar Digital',
+        func: 'Membangun situs web pembelajaran sederhana tanpa coding untuk menyatukan materi, video, dan kuis.',
+        benefit: 'Siswa cukup mengakses satu tautan untuk belajar mandiri di sekolah maupun di rumah.',
+        example: 'Portal Belajar IPA Kelas VIII yang memuat rangkuman materi, LKPD, dan tautan evaluasi.'
+      },
+      {
+        icon: '🖥️', name: '10. Media Pembelajaran Interaktif (MPI)', tag: 'Aplikasi Belajar Terpadu',
+        func: 'Menggabungkan teks, ilustrasi, audio narasi, simulasi, game, dan evaluasi dalam satu aplikasi HTML.',
+        benefit: 'Dapat dijalankan 100% offline di Layar PID dan memberikan pengalaman belajar menyeluruh.',
+        example: 'Aplikasi MPI Implementasi Digitalisasi Pembelajaran yang sedang Anda gunakan sekarang.'
+      }
+    ];
+
+    function renderPlatforms() {
+      document.getElementById('platformGallery').innerHTML = platforms.map(p => `
+        <div class="platform-card">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="plat-icon">${p.icon}</div>
+              <span class="plat-tag">${p.tag}</span>
+            </div>
+            <h3 style="font-size:21px; color:var(--green-dark); margin-bottom:8px;">${p.name}</h3>
+            <p style="margin-bottom:6px; font-size:17px;"><strong>Fungsi:</strong> ${p.func}</p>
+            <p style="margin-bottom:10px; font-size:17px;"><strong>Manfaat:</strong> ${p.benefit}</p>
+          </div>
+          <div style="background:#f0fdf4; padding:12px 14px; border-radius:12px; border-left:5px solid var(--green-main); font-size:16px;">
+            <strong>Contoh di Kelas SMP:</strong> ${p.example}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =====================================================================
+       5. SIMULASI INTERAKTIF
+       ===================================================================== */
+    const simData = [
+      {
+        title: 'Simulasi 1: Guru Mengajar Menggunakan Media Digital di Layar PID',
+        situation: 'Guru membuka pembelajaran IPS Kelas VII menggunakan Layar Papan Interaktif Digital (PID) di depan kelas.',
+        steps: [
+          'Guru menampilkan peta konsep interaktif dengan ilustrasi warna-warni dan huruf besar.',
+          'Siswa diajak maju menyentuh ikon peta untuk menampilkan informasi kekayaan alam daerah.',
+          'Guru menggunakan fitur pena digital untuk menandai poin penting hasil diskusi bersama.'
+        ],
+        outcome: '🎉 Hasil Simulasi: Siswa sangat antusias karena dilibatkan menyentuh layar secara langsung, dan materi abstrak menjadi mudah dipahami dari bangku belakang.'
+      },
+      {
+        title: 'Simulasi 2: Guru Membuat dan Menjalankan Kuis Interaktif',
+        situation: 'Pada 15 menit terakhir pelajaran Matematika, guru ingin mengukur pemahaman siswa secara cepat.',
+        steps: [
+          'Guru membuka kuis interaktif berbatas waktu di Layar PID.',
+          'Siswa dibagi menjadi 4 kelompok untuk berdiskusi cepat menentukan jawaban.',
+          'Sistem langsung menampilkan skor otomatis, efek suara benar/salah, dan pembahasan soal.'
+        ],
+        outcome: '🎉 Hasil Simulasi: Suasana kelas menjadi hidup dan kompetitif secara positif; guru langsung mengetahui materi mana yang sudah dikuasai siswa.'
+      },
+      {
+        title: 'Simulasi 3: Guru Menggunakan Gemini AI untuk Membuat Bahan Ajar',
+        situation: 'Guru perlu menyusun bacaan kontekstual dan soal HOTS untuk pelajaran Bahasa Indonesia esok hari.',
+        steps: [
+          'Guru menuliskan prompt terstruktur (jenjang SMP, topik, tujuan belajar, dan format soal) di Gemini AI.',
+          'Dalam hitungan detik, AI menyajikan draf bacaan menarik beserta 5 soal analisis.',
+          'Guru menelaah dan menyunting bahasa agar selaras dengan lingkungan siswa SMPN Satap 3 Kalianda.'
+        ],
+        outcome: '🎉 Hasil Simulasi: Waktu persiapan perangkat ajar jauh lebih hemat sehingga guru memiliki lebih banyak waktu untuk membimbing siswa.'
+      },
+      {
+        title: 'Simulasi 4: Guru Membagikan Materi dan Tugas Secara Digital',
+        situation: 'Guru ingin membagikan rangkuman materi dan tugas proyek tanpa membebani biaya fotokopi.',
+        steps: [
+          'Guru mengunggah modul ringkas dan panduan proyek ke Google Drive / Google Classroom.',
+          'Siswa mengakses tautan materi untuk dipelajari kembali bersama kelompoknya.',
+          'Hasil karya siswa dikumpulkan secara digital dan dinilai langsung dengan rubrik daring.'
+        ],
+        outcome: '🎉 Hasil Simulasi: Mendukung program sekolah hijau hemat kertas, dokumen tersimpan rapi, dan umpan balik nilai diterima siswa lebih cepat.'
+      },
+      {
+        title: 'Simulasi 5: Siswa Belajar Menggunakan Perangkat Digital',
+        situation: 'Siswa bekerja dalam kelompok kecil menggunakan laptop/tablet untuk memecahkan studi kasus IPA.',
+        steps: [
+          'Setiap kelompok membuka LKPD digital yang memuat langkah pengamatan.',
+          'Siswa mencatat data pengamatan dan menyusun kesimpulan singkat secara kolaboratif.',
+          'Perwakilan kelompok menampilkan hasil kerjanya ke Layar PID untuk dipresentasikan.'
+        ],
+        outcome: '🎉 Hasil Simulasi: Kecakapan berpikir kritis, kolaborasi tim, dan literasi teknologi siswa berkembang secara alami.'
+      }
+    ];
+
+    function showSim(idx) {
+      playSound('click');
+      document.querySelectorAll('.sim-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      const s = simData[idx];
+      document.getElementById('simScreen').innerHTML = `
+        <h3 style="font-size:24px; color:var(--green-dark); margin-bottom:10px;">${s.title}</h3>
+        <p style="font-size:18px; color:var(--text-muted); margin-bottom:14px;"><strong>Situasi Pembelajaran:</strong> ${s.situation}</p>
+        <div class="sim-step-box">
+          <strong style="font-size:18px; color:var(--blue-main);">Tahapan Interaksi di Kelas:</strong>
+          <ul class="step-list">
+            ${s.steps.map((st, i) => `<li><span class="step-num">${i + 1}</span> ${st}</li>`).join('')}
+          </ul>
+        </div>
+        <div style="margin-top:16px; background:#dcfce7; border:2px solid #16a34a; color:#14532d; padding:16px 20px; border-radius:16px; font-size:18px; font-weight:700;">
+          ${s.outcome}
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       7. GAME EDUKASI "GURU MELEK DIGITAL"
+       ===================================================================== */
+    let gameScore = 0;
+    let gameIndex = 0;
+    let currentGameMode = 'platform';
+
+    const gameQuestions = {
+      platform: [
+        {
+          q: 'Platform yang menyediakan ribuan template presentasi, poster edukasi, dan infografis dengan fitur Pro gratis bagi pemilik akun belajar.id adalah...',
+          opts: ['Canva Pendidikan', 'Google Forms', 'Audacity', 'WinRAR'],
+          ans: 0
+        },
+        {
+          q: 'Platform yang berfungsi sebagai ruang kelas virtual untuk membagikan materi, mengumpulkan tugas, dan mengelola nilai siswa adalah...',
+          opts: ['YouTube', 'Google Classroom', 'Paint', 'Notepad'],
+          ans: 1
+        },
+        {
+          q: 'Asisten kecerdasan artifisial yang membantu guru menyusun ide apersepsi, ringkasan materi, dan soal HOTS dengan cepat adalah...',
+          opts: ['Google Drive', 'Gemini AI', 'VLC Player', 'File Explorer'],
+          ans: 1
+        },
+        {
+          q: 'Platform permainan interaktif yang memiliki fitur Roda Acak (Random Wheel) dan mencocokkan kata yang seru dimainkan di Layar PID adalah...',
+          opts: ['Wordwall', 'Google Sheets', 'Adobe Reader', 'Calculator'],
+          ans: 0
+        }
+      ],
+      tf: [
+        {
+          q: 'BENAR atau SALAH: Digitalisasi pembelajaran bertujuan menggantikan peran guru sepenuhnya dengan layar komputer.',
+          opts: ['BENAR', 'SALAH'],
+          ans: 1
+        },
+        {
+          q: 'BENAR atau SALAH: Aplikasi MPI berbasis HTML offline tetap dapat dijalankan di Layar PID walaupun koneksi internet sedang terputus.',
+          opts: ['BENAR', 'SALAH'],
+          ans: 0
+        },
+        {
+          q: 'BENAR atau SALAH: Hasil materi atau soal yang dibuat oleh AI sebaiknya langsung diberikan kepada siswa tanpa dibaca ulang oleh guru.',
+          opts: ['BENAR', 'SALAH'],
+          ans: 1
+        },
+        {
+          q: 'BENAR atau SALAH: Google Forms mampu mengoreksi jawaban pilihan ganda secara otomatis jika mode Kuis diaktifkan.',
+          opts: ['BENAR', 'SALAH'],
+          ans: 0
+        }
+      ],
+      term: [
+        {
+          q: 'Perangkat layar sentuh berukuran besar di kelas yang menggantikan papan tulis konvensional sekaligus komputer interaktif disebut...',
+          opts: ['PID (Papan Interaktif Digital)', 'Modem Router', 'Scanner Dokumen', 'Printer Thermal'],
+          ans: 0
+        },
+        {
+          q: 'Perintah teks atau instruksi spesifik yang ditulis guru kepada AI untuk menghasilkan bahan ajar disebut...',
+          opts: ['Prompt', 'Cookie', 'Hardware', 'Wallpaper'],
+          ans: 0
+        },
+        {
+          q: 'Penerapan elemen permainan seperti poin, lencana, dan papan peringkat dalam kegiatan kuis pembelajaran disebut...',
+          opts: ['Gamifikasi', 'Defragmentasi', 'Enkripsi', 'Kompresi'],
+          ans: 0
+        },
+        {
+          q: 'Teknologi penyimpanan berkas di internet sehingga guru dapat membuka modul ajar dari perangkat mana saja disebut...',
+          opts: ['Cloud Storage (Penyimpanan Awan)', 'RAM Komputer', 'Kartu Memori Fisik', 'BIOS'],
+          ans: 0
+        }
+      ]
+    };
+
+    const matchPairs = [
+      { id: 'p1', name: 'Google Forms', desc: 'Membuat kuis evaluasi dengan koreksi skor otomatis' },
+      { id: 'p2', name: 'Canva Pendidikan', desc: 'Mendesain presentasi visual & infografis menarik' },
+      { id: 'p3', name: 'Google Drive', desc: 'Menyimpan dan berbagi folder modul ajar di awan' },
+      { id: 'p4', name: 'Gemini AI', desc: 'Asisten AI untuk merancang materi & soal latihan' }
+    ];
+    let matchedCount = 0;
+
+    function updateGameScore(pts) {
+      gameScore += pts;
+      document.getElementById('gameScoreBadge').textContent = `Skor Game: ${gameScore} Poin`;
+    }
+
+    function switchGameMode(mode) {
+      playSound('click');
+      currentGameMode = mode;
+      gameIndex = 0;
+      matchedCount = 0;
+      const modes = ['platform', 'match', 'tf', 'term'];
+      document.querySelectorAll('.game-tab').forEach((t, i) => t.classList.toggle('active', modes[i] === mode));
+      renderGame();
+    }
+
+    function renderGame() {
+      const arena = document.getElementById('gameArena');
+      if (currentGameMode === 'match') {
+        const shuffledDesc = [...matchPairs].sort(() => Math.random() - 0.5);
+        arena.innerHTML = `
+          <h3 style="font-size:23px; color:var(--green-dark); margin-bottom:8px;">🧩 Cocokkan Platform Digital dengan Fungsinya!</h3>
+          <p style="font-size:17px; color:var(--text-muted);">Seret (drag) nama platform di kiri ke kotak fungsi yang tepat di kanan — atau <strong>sentuh platform lalu sentuh kotak tujuannya</strong> di Layar PID.</p>
+          <div class="dnd-container">
+            <div id="dragPool">
+              ${matchPairs.map(m => `
+                <div class="drag-item" draggable="true" id="drag-${m.id}"
+                  ondragstart="onDragStart(event, '${m.id}')"
+                  onclick="selectDragItem('${m.id}')">
+                  🔹 ${m.name}
+                </div>
+              `).join('')}
+            </div>
+            <div>
+              ${shuffledDesc.map(d => `
+                <div class="drop-zone" id="drop-${d.id}"
+                  ondragover="event.preventDefault()"
+                  ondrop="onDropMatch(event, '${d.id}')"
+                  onclick="clickDropTarget('${d.id}')">
+                  <span>${d.desc}</span>
+                  <span class="status-tag" style="font-weight:800; color:var(--blue-main);">[Pasangkan di sini]</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="action-btn gold" onclick="switchGameMode('match')">🔄 Bermain Kembali</button>
+          </div>
+        `;
+        return;
+      }
+
+      const list = gameQuestions[currentGameMode];
+      if (gameIndex >= list.length) {
+        arena.innerHTML = `
+          <div style="text-align:center; padding:24px;">
+            <div style="font-size:58px;">🏆</div>
+            <h3 style="font-size:28px; color:var(--green-dark); justify-content:center; margin:8px 0;">Hebat! Babak Permainan Selesai!</h3>
+            <p style="font-size:21px; margin:12px 0;">Total Skor Terkumpul: <strong>${gameScore} Poin</strong></p>
+            <button class="action-btn" onclick="gameIndex=0; renderGame();">🔄 Bermain Kembali</button>
+          </div>
+        `;
+        return;
+      }
+
+      const item = list[gameIndex];
+      arena.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+          <span class="sec-badge">Soal ${gameIndex + 1} dari ${list.length}</span>
+          <button class="pid-btn" style="background:var(--green-main);" onclick="gameIndex=0; renderGame();">🔄 Bermain Kembali</button>
+        </div>
+        <h3 style="font-size:23px; color:var(--text-dark); line-height:1.45;">${item.q}</h3>
+        <div class="opt-grid">
+          ${item.opts.map((opt, idx) => `
+            <button class="opt-btn" onclick="checkGameAnswer(this, ${idx}, ${item.ans})">${opt}</button>
+          `).join('')}
+        </div>
+        <div id="gameFeedback" style="margin-top:18px; font-size:18px; font-weight:800;"></div>
+      `;
+    }
+
+    function checkGameAnswer(btn, chosen, correct) {
+      const allBtns = btn.parentElement.querySelectorAll('.opt-btn');
+      allBtns.forEach(b => b.disabled = true);
+      const fb = document.getElementById('gameFeedback');
+
+      if (chosen === correct) {
+        btn.classList.add('correct');
+        playSound('correct');
+        updateGameScore(25);
+        fb.innerHTML = `<span style="color:#16a34a;">✅ Benar Sekali! (+25 Poin)</span> <button class="action-btn" style="margin-left:14px; padding:10px 20px;" onclick="gameIndex++; renderGame();">Lanjut ➡️</button>`;
+      } else {
+        btn.classList.add('wrong');
+        allBtns[correct].classList.add('correct');
+        playSound('wrong');
+        fb.innerHTML = `<span style="color:#dc2626;">❌ Kurang tepat. Jawaban benar ditandai hijau.</span> <button class="action-btn" style="margin-left:14px; padding:10px 20px;" onclick="gameIndex++; renderGame();">Lanjut ➡️</button>`;
+      }
+    }
+
+    let selectedTouchDrag = null;
+    function onDragStart(ev, id) { ev.dataTransfer.setData('text/plain', id); }
+    function selectDragItem(id) {
+      playSound('click');
+      selectedTouchDrag = id;
+      document.querySelectorAll('.drag-item').forEach(el => el.style.outline = 'none');
+      const el = document.getElementById('drag-' + id);
+      if (el) el.style.outline = '4px solid #fbbf24';
+    }
+    function clickDropTarget(targetId) {
+      if (!selectedTouchDrag) return;
+      handleMatchAttempt(selectedTouchDrag, targetId);
+    }
+    function onDropMatch(ev, targetId) {
+      ev.preventDefault();
+      const draggedId = ev.dataTransfer.getData('text/plain');
+      handleMatchAttempt(draggedId, targetId);
+    }
+    function handleMatchAttempt(dragId, targetId) {
+      const zone = document.getElementById('drop-' + targetId);
+      const item = document.getElementById('drag-' + dragId);
+      if (!zone || !item || zone.classList.contains('matched')) return;
+
+      if (dragId === targetId) {
+        playSound('correct');
+        updateGameScore(25);
+        zone.classList.add('matched');
+        zone.querySelector('.status-tag').textContent = '✅ ' + item.textContent.replace('🔹 ', '');
+        item.style.display = 'none';
+        selectedTouchDrag = null;
+        matchedCount++;
+        if (matchedCount === matchPairs.length) {
+          speakText('Luar biasa! Semua platform berhasil dicocokkan dengan tepat.');
+        }
+      } else {
+        playSound('wrong');
+        zone.style.borderColor = '#dc2626';
+        setTimeout(() => zone.style.borderColor = '#0284c7', 600);
+      }
+    }
+
+    /* =====================================================================
+       8. LKPD DIGITAL & 10. REFLEKSI (LOCALSTORAGE)
+       ===================================================================== */
+    function saveLKPD(notify = false) {
+      const data = {
+        nama: document.getElementById('lkpd_nama').value,
+        sekolah: document.getElementById('lkpd_sekolah').value,
+        mapel: document.getElementById('lkpd_mapel').value,
+        materi: document.getElementById('lkpd_materi').value,
+        platform: document.getElementById('lkpd_platform').value,
+        rancangan: document.getElementById('lkpd_rancangan').value,
+        produk: document.getElementById('lkpd_produk').value,
+        rencana: document.getElementById('lkpd_rencana').value
+      };
+      localStorage.setItem('mpi_lkpd_mirnawati_v2', JSON.stringify(data));
+      if (notify) {
+        playSound('correct');
+        document.getElementById('lkpdStatus').textContent = '✅ LKPD berhasil disimpan otomatis!';
+      }
+    }
+
+    function loadLKPD() {
+      const raw = localStorage.getItem('mpi_lkpd_mirnawati_v2');
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.nama) document.getElementById('lkpd_nama').value = d.nama;
+      if (d.sekolah) document.getElementById('lkpd_sekolah').value = d.sekolah;
+      if (d.mapel) document.getElementById('lkpd_mapel').value = d.mapel;
+      if (d.materi) document.getElementById('lkpd_materi').value = d.materi;
+      if (d.platform) document.getElementById('lkpd_platform').value = d.platform;
+      if (d.rancangan) document.getElementById('lkpd_rancangan').value = d.rancangan;
+      if (d.produk) document.getElementById('lkpd_produk').value = d.produk;
+      if (d.rencana) document.getElementById('lkpd_rencana').value = d.rencana;
+    }
+
+    function exportLKPDText() {
+      playSound('click');
+      const d = JSON.parse(localStorage.getItem('mpi_lkpd_mirnawati_v2') || '{}');
+      const content =
+`LKPD DIGITAL: MERANCANG PEMBELAJARAN BERBASIS DIGITAL
+Kegiatan Pengimbasan Implementasi Digitalisasi Pembelajaran
+Fasilitator: MIRNAWATI, S.Pd. (UPTD SMP Negeri Satu Atap 3 Kalianda)
+====================================================================
+1. Nama Peserta     : ${d.nama || '-'}
+2. Asal Sekolah     : ${d.sekolah || '-'}
+3. Mata Pelajaran   : ${d.mapel || '-'}
+4. Materi Ajar      : ${d.materi || '-'}
+5. Platform Digital : ${d.platform || '-'}
+6. Rancangan Kegiatan Pembelajaran:
+${d.rancangan || '-'}
+
+7. Produk Digital yang Akan Dibuat:
+${d.produk || '-'}
+
+8. Rencana Penerapan di Kelas:
+${d.rencana || '-'}
+`;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'LKPD_Digitalisasi_Pembelajaran.txt';
+      a.click();
+    }
+
+    function saveRefleksi(notify = false) {
+      const data = {
+        r1: document.getElementById('ref_1').value,
+        r2: document.getElementById('ref_2').value,
+        r3: document.getElementById('ref_3').value,
+        r4: document.getElementById('ref_4').value
+      };
+      localStorage.setItem('mpi_refleksi_mirnawati_v2', JSON.stringify(data));
+      if (notify) {
+        playSound('correct');
+        document.getElementById('refStatus').textContent = '✅ Refleksi & rencana tindak lanjut tersimpan!';
+      }
+    }
+
+    function loadRefleksi() {
+      const raw = localStorage.getItem('mpi_refleksi_mirnawati_v2');
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.r1) document.getElementById('ref_1').value = d.r1;
+      if (d.r2) document.getElementById('ref_2').value = d.r2;
+      if (d.r3) document.getElementById('ref_3').value = d.r3;
+      if (d.r4) document.getElementById('ref_4').value = d.r4;
+    }
+
+    /* =====================================================================
+       9. EVALUASI 15 SOAL PILIHAN GANDA BERJENJANG
+       ===================================================================== */
+    const evalQuestions = [
+      {
+        q: '1. Makna utama dari implementasi digitalisasi pembelajaran di sekolah adalah...',
+        opts: [
+          'Menggantikan seluruh peran guru dengan komputer dan internet',
+          'Memanfaatkan teknologi digital untuk menghadirkan pengalaman belajar yang aktif, interaktif, dan bermakna',
+          'Mewajibkan setiap siswa membawa laptop pribadi ke sekolah',
+          'Memindahkan tulisan buku cetak ke layar tanpa mengubah metode mengajar'
+        ],
+        ans: 1,
+        fb: 'Digitalisasi berfokus pada penguatan pedagogi dan pengalaman belajar siswa agar lebih aktif serta bermakna.'
+      },
+      {
+        q: '2. Keunggulan utama penggunaan Layar PID (Papan Interaktif Digital) saat pembelajaran di kelas SMP adalah...',
+        opts: [
+          'Hanya dapat dipakai untuk memutar musik saat jam istirahat',
+          'Menampilkan visual besar yang jelas dari jarak jauh serta memungkinkan interaksi sentuh langsung oleh guru dan siswa',
+          'Tidak memerlukan aliran listrik maupun perawatan',
+          'Membatasi siswa agar tidak perlu berdiskusi kelompok'
+        ],
+        ans: 1,
+        fb: 'Layar PID mendukung tampilan 16:9 beresolusi tinggi dan layar sentuh kolaboratif di ruang kelas.'
+      },
+      {
+        q: '3. Platform Google Workspace yang paling tepat digunakan untuk membuat kuis evaluasi dengan koreksi nilai otomatis adalah...',
+        opts: ['Google Drawings', 'Google Forms', 'Google Earth', 'Google Translate'],
+        ans: 1,
+        fb: 'Google Forms memiliki fitur Kuis yang menghitung skor dan menampilkan umpan balik secara otomatis.'
+      },
+      {
+        q: '4. Manfaat utama akun belajar.id bagi guru ketika menggunakan platform Canva adalah...',
+        opts: [
+          'Mendapatkan akses gratis ke fitur Canva Pendidikan (Pro) serta template edukasi lengkap',
+          'Menghapus seluruh file presentasi lama secara otomatis',
+          'Mengubah Canva menjadi aplikasi pengolah angka akuntansi',
+          'Membuat presentasi tanpa perlu memilih desain'
+        ],
+        ans: 0,
+        fb: 'Akun belajar.id membuka akses penuh ke jutaan elemen grafis, template, dan fitur Canva Pendidikan.'
+      },
+      {
+        q: '5. Sikap bijak dan profesional yang harus dilakukan guru saat memanfaatkan Gemini AI untuk menyusun bahan ajar adalah...',
+        opts: [
+          'Menyalin mentah seluruh hasil AI tanpa membacanya kembali',
+          'Menjadikan AI sebagai asisten kreatif, lalu menelaah dan menyesuaikan hasilnya dengan kebutuhan siswa',
+          'Melarang pemanfaatan AI dalam penyusunan perangkat ajar',
+          'Menggunakan AI untuk menggantikan kehadiran guru di kelas'
+        ],
+        ans: 1,
+        fb: 'AI membantu efisiensi persiapan, sedangkan validasi pedagogis tetap berada pada kendali guru.'
+      },
+      {
+        q: '6. Perbedaan mendasar antara pembelajaran konvensional dan pembelajaran berbasis digital terletak pada...',
+        opts: [
+          'Pembelajaran digital tidak memerlukan tujuan pembelajaran',
+          'Pembelajaran digital mendorong siswa lebih aktif, kolaboratif, dan mendapat umpan balik lebih cepat',
+          'Pembelajaran konvensional tidak pernah menggunakan buku',
+          'Pembelajaran digital hanya dapat dilaksanakan di luar sekolah'
+        ],
+        ans: 1,
+        fb: 'Pembelajaran digital menggeser siswa dari pendengar pasif menjadi partisipan aktif.'
+      },
+      {
+        q: '7. Apabila jaringan internet di sekolah sedang tidak stabil saat jam pelajaran berlangsung, solusi praktis yang dapat dilakukan guru adalah...',
+        opts: [
+          'Membatalkan kegiatan belajar mengajar hari itu',
+          'Menggunakan Media Pembelajaran Interaktif (MPI) berbasis HTML offline atau video yang sudah diunduh',
+          'Memulangkan siswa lebih awal',
+          'Menghapus seluruh file digital di komputer kelas'
+        ],
+        ans: 1,
+        fb: 'Menyiapkan media HTML offline memastikan pembelajaran interaktif tetap berjalan lancar tanpa internet.'
+      },
+      {
+        q: '8. Platform yang berfungsi sebagai sistem manajemen kelas (LMS) untuk membagikan materi dan mengumpulkan tugas siswa secara terpusat adalah...',
+        opts: ['Google Classroom', 'Windows Media Player', 'Paint 3D', 'Snipping Tool'],
+        ans: 0,
+        fb: 'Google Classroom memudahkan pengelolaan materi, penugasan, dan rekap nilai dalam satu kelas virtual.'
+      },
+      {
+        q: '9. Dalam merancang salindia presentasi atau MPI untuk ditampilkan di Layar PID, kaidah tampilan yang tepat adalah...',
+        opts: [
+          'Huruf berukuran kecil dan satu layar penuh berisi paragraf padat',
+          'Huruf besar, kontras warna jelas, ringkas, dan dilengkapi ikon atau ilustrasi pendukung',
+          'Menggunakan teks kuning pucat di atas latar putih',
+          'Menghilangkan seluruh tombol navigasi agar layar kosong'
+        ],
+        ans: 1,
+        fb: 'Tampilan PID harus mudah terbaca dari bangku paling belakang dan tidak terlalu padat tulisan.'
+      },
+      {
+        q: '10. Penerapan elemen skor, lencana, bintang, dan papan peringkat dalam kuis digital seperti Quizizz dikenal sebagai...',
+        opts: ['Gamifikasi', 'Virtualisasi Server', 'Digital Footprint', 'Cloud Backup'],
+        ans: 0,
+        fb: 'Gamifikasi meningkatkan motivasi belajar dan keaktifan siswa melalui elemen permainan.'
+      },
+      {
+        q: '11. Kompetensi digital guru yang berkaitan dengan menjaga kerahasiaan kata sandi akun belajar.id dan melindungi data pribadi siswa disebut...',
+        opts: ['Keamanan Digital (Digital Safety)', 'Desain Grafis', 'Pengeditan Audio', 'Perakitan Perangkat'],
+        ans: 0,
+        fb: 'Keamanan digital melindungi guru dan peserta didik dari risiko kebocoran data maupun penyalahgunaan akun.'
+      },
+      {
+        q: '12. Strategi efektif menerapkan pembelajaran digital jika tidak semua siswa membawa smartphone/laptop ke sekolah adalah...',
+        opts: [
+          'Hanya siswa yang membawa gawai yang diizinkan mengikuti pelajaran',
+          'Menggunakan Layar PID secara klasikal atau membagi siswa dalam kelompok kecil pada satu perangkat',
+          'Menghentikan seluruh penggunaan teknologi di sekolah',
+          'Memberikan sanksi kepada siswa yang tidak memiliki kuota internet'
+        ],
+        ans: 1,
+        fb: 'Model klasikal berbasis PID dan kolaborasi kelompok menjadikan teknologi inklusif bagi semua siswa.'
+      },
+      {
+        q: '13. Fungsi utama Google Sites dalam mendukung pembelajaran SMP adalah...',
+        opts: [
+          'Mengedit video berdurasi panjang',
+          'Membangun portal web bahan ajar sederhana tanpa coding untuk menyatukan materi, video, dan kuis',
+          'Menghitung rumus akuntansi kompleks',
+          'Mengompres ukuran berkas gambar'
+        ],
+        ans: 1,
+        fb: 'Google Sites memudahkan guru menyusun situs bahan ajar terpadu dalam satu tautan praktis.'
+      },
+      {
+        q: '14. Perintah teks terstruktur yang diberikan guru kepada Gemini AI untuk menghasilkan rancangan pembelajaran yang akurat disebut...',
+        opts: ['Prompt', 'Cache', 'Driver', 'Plugin'],
+        ans: 0,
+        fb: 'Semakin jelas konteks dan instruksi pada prompt, semakin relevan hasil yang diberikan AI.'
+      },
+      {
+        q: '15. Pernyataan berikut yang paling mencerminkan pesan utama pengimbasan digitalisasi pembelajaran adalah...',
+        opts: [
+          'Teknologi adalah tujuan akhir pendidikan modern',
+          'Teknologi tidak menggantikan guru, tetapi guru yang mampu memanfaatkan teknologi akan menghadirkan pembelajaran yang lebih bermakna',
+          'Hanya guru mata pelajaran Informatika yang perlu menguasai media digital',
+          'Keberhasilan pembelajaran diukur dari banyaknya aplikasi yang terpasang'
+        ],
+        ans: 1,
+        fb: 'Teknologi adalah penguat peran pendidik dalam menghadirkan pengalaman belajar terbaik bagi siswa.'
+      }
+    ];
+
+    let evalState = JSON.parse(localStorage.getItem('mpi_eval_mirnawati_v2') || '{"answers":{}}');
+
+    function renderEval() {
+      const container = document.getElementById('evalContainer');
+      const answeredCount = Object.keys(evalState.answers).length;
+      document.getElementById('evalProgressBadge').textContent = `Progres: ${answeredCount} / ${evalQuestions.length} Soal`;
+
+      let correctTotal = 0;
+      evalQuestions.forEach((q, idx) => {
+        if (evalState.answers[idx] === q.ans) correctTotal++;
+      });
+      const finalScore = Math.round((correctTotal / evalQuestions.length) * 100);
+
+      let predicate = 'Perlu Pendampingan Lanjutan';
+      if (finalScore >= 90) predicate = 'Sangat Kompeten (Pelopor Digital Sekolah) 🌟';
+      else if (finalScore >= 75) predicate = 'Kompeten (Siap Mengimplementasikan) 👍';
+      else if (finalScore >= 60) predicate = 'Cukup Kompeten (Terus Berlatih) 💪';
+
+      let summaryHtml = '';
+      if (answeredCount === evalQuestions.length) {
+        summaryHtml = `
+          <div style="background:linear-gradient(135deg, #064e3b, #0284c7); color:#fff; padding:26px; border-radius:22px; border:4px solid #fbbf24; margin-bottom:24px; text-align:center;">
+            <h3 style="color:#fef3c7; justify-content:center; font-size:28px;">🎓 HASIL AKHIR EVALUASI ANDA</h3>
+            <div style="font-size:48px; font-weight:900; margin:10px 0; color:#fbbf24;">Nilai: ${finalScore} / 100</div>
+            <p style="font-size:20px; font-weight:700;">Benar ${correctTotal} dari ${evalQuestions.length} soal • Predikat: ${predicate}</p>
+            <button class="action-btn gold" style="margin-top:16px;" onclick="resetEval()">🔄 Ulangi Evaluasi</button>
+          </div>
+        `;
+      } else {
+        summaryHtml = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:#f0fdf4; padding:16px 20px; border-radius:16px; margin-bottom:20px; border:2px solid #10b981;">
+            <span style="font-weight:800; font-size:18px; color:#064e3b;">Skor Sementara: ${finalScore} (Terjawab ${answeredCount} dari 15 soal)</span>
+            <button class="action-btn gold" style="padding:10px 18px; font-size:16px;" onclick="resetEval()">🔄 Ulangi Evaluasi</button>
+          </div>
+        `;
+      }
+
+      const questionsHtml = evalQuestions.map((item, qIdx) => {
+        const userAns = evalState.answers[qIdx];
+        const isAnswered = userAns !== undefined;
+        return `
+          <div style="padding:18px; border-bottom:2px solid #e2e8f0; margin-bottom:14px;">
+            <p style="font-size:19px; font-weight:800; color:var(--text-dark); margin-bottom:12px; line-height:1.45;">${item.q}</p>
+            <div class="opt-grid">
+              ${item.opts.map((opt, oIdx) => {
+                let cls = 'opt-btn';
+                if (isAnswered) {
+                  if (oIdx === item.ans) cls += ' correct';
+                  else if (oIdx === userAns) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${isAnswered ? 'disabled' : ''} onclick="answerEval(${qIdx}, ${oIdx})">${String.fromCharCode(65 + oIdx)}. ${opt}</button>`;
+              }).join('')}
+            </div>
+            ${isAnswered ? `
+              <div style="margin-top:12px; padding:14px 18px; border-radius:14px; background:${userAns === item.ans ? '#dcfce7' : '#fee2e2'}; color:${userAns === item.ans ? '#14532d' : '#7f1d1d'}; font-size:17px; font-weight:700;">
+                ${userAns === item.ans ? '✅ Tepat Sekali!' : '❌ Kurang Tepat.'} ${item.fb}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = summaryHtml + questionsHtml;
+    }
+
+    function answerEval(qIdx, oIdx) {
+      evalState.answers[qIdx] = oIdx;
+      localStorage.setItem('mpi_eval_mirnawati_v2', JSON.stringify(evalState));
+      if (oIdx === evalQuestions[qIdx].ans) playSound('correct');
+      else playSound('wrong');
+      renderEval();
+    }
+
+    function resetEval() {
+      playSound('click');
+      evalState = { answers: {} };
+      localStorage.setItem('mpi_eval_mirnawati_v2', JSON.stringify(evalState));
+      renderEval();
+    }
+
+    /* =====================================================================
+       INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      showMateri(0);
+      renderPlatforms();
+      showSim(0);
+      renderGame();
+      loadLKPD();
+      loadRefleksi();
+      renderEval();
+      goToSection(0);
+    });
+  </script>
+</body>
+</html>
